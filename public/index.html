@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>土壤剖面发育模拟器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-size: 28px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: bold;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        .value-display {
+            text-align: right;
+            color: #667eea;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 5px;
+        }
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        select:focus {
+            border-color: #667eea;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .canvas-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            display: block;
+            margin: 0 auto;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .info-text {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.6;
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌱 土壤剖面发育模拟器</h1>
+    <div class="container">
+        <div class="control-panel">
+            <h2>⚙️ 环境参数</h2>
+            
+            <div class="control-group">
+                <label>年降雨量 (mm)</label>
+                <input type="range" id="rainfall" min="200" max="2000" value="800">
+                <div class="value-display" id="rainfallValue">800 mm</div>
+            </div>
+            
+            <div class="control-group">
+                <label>年均温度 (°C)</label>
+                <input type="range" id="temperature" min="-10" max="30" value="15">
+                <div class="value-display" id="temperatureValue">15 °C</div>
+            </div>
+            
+            <div class="control-group">
+                <label>母岩类型</label>
+                <select id="parentRock">
+                    <option value="granite">花岗岩</option>
+                    <option value="basalt">玄武岩</option>
+                    <option value="limestone">石灰岩</option>
+                    <option value="shale">页岩</option>
+                    <option value="sandstone">砂岩</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>模拟速度 (年/帧)</label>
+                <input type="range" id="simSpeed" min="1" max="100" value="10">
+                <div class="value-display" id="simSpeedValue">10 年</div>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn-primary" id="startBtn">▶ 开始模拟</button>
+                <button class="btn-secondary" id="resetBtn">↺ 重置</button>
+            </div>
+            
+            <div class="btn-group">
+                <button class="btn-success" id="saveBtn">💾 保存快照</button>
+            </div>
+            
+            <div class="btn-group" style="margin-top: 10px;">
+                <a href="test-report.html" target="_blank" style="flex: 1; text-align: center; padding: 12px; background: #ffc107; color: #333; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; text-decoration: none;">📊 查看测试报告</a>
+            </div>
+            
+            <div class="info-text">
+                <strong>成土作用说明：</strong><br>
+                • <strong>淋溶作用</strong>：降雨量越大，物质向下淋失越强<br>
+                • <strong>淀积作用</strong>：淋溶物质在下层沉积<br>
+                • <strong>有机质积累</strong>：温度适中时微生物活动最强
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="soilCanvas" width="700" height="600"></canvas>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="yearsDisplay">0</div>
+                    <div class="stat-label">模拟年数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="oThickness">0</div>
+                    <div class="stat-label">O层厚度(cm)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="aThickness">0</div>
+                    <div class="stat-label">A层厚度(cm)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="bThickness">0</div>
+                    <div class="stat-label">B层厚度(cm)</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                    <div class="stat-value" id="organicEnhancement" style="color: white;">100%</div>
+                    <div class="stat-label" style="color: rgba(255,255,255,0.8);">淋溶增强系数</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #f093fb, #f5576c);">
+                    <div class="stat-value" id="clayRetention" style="color: white;">100%</div>
+                    <div class="stat-label" style="color: rgba(255,255,255,0.8);">淀积阻滞系数</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
